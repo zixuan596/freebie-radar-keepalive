@@ -1,0 +1,22 @@
+name: Keep Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        env:
+          RADAR_URL: ${{ secrets.RADAR_URL }}
+        run: |
+          if [ -z "$RADAR_URL" ]; then
+            echo "RADAR_URL secret missing"
+            exit 1
+          fi
+          HTTP_CODE=$(curl -sS -o /tmp/health.json -w "%{http_code}" --max-time 90 "${RADAR_URL%/}/health")
+          echo "Health check HTTP status: ${HTTP_CODE}"
+          test "$HTTP_CODE" -eq 200
