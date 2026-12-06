@@ -1,0 +1,24 @@
+name: Keep Repo Active (Anti-60-Day Pause)
+
+on:
+  schedule:
+    # 每月 1 号和 15 号自动提交一次心跳时间戳，彻底防止 GitHub 60 天无提交暂停定时任务
+    - cron: "0 0 1,15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update heartbeat timestamp
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .heartbeat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .heartbeat
+          git diff --cached --quiet || git commit -m "chore: keep scheduled workflows active"
+          git push
